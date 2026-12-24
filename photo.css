@@ -1,0 +1,66 @@
+/* photo version, shared. --n = number of pictures less one; --bh = height of the panel at the bottom, 0px = words lie on the picture */
+.photo .pv{position:relative;overflow:clip;padding:0;margin:0;height:calc(100vh + var(--n)*64vh);height:calc(100svh + var(--n)*64svh);display:flex;flex-direction:column}
+/* 60px more than the screen: no gap when the phone hides its address bar; the margin keeps it in place at the last picture */
+.pw{position:sticky;top:0;flex:none;margin-bottom:-60px;height:calc(100vh - var(--bh,0px) + 60px);height:calc(100svh - var(--bh,0px) + 60px);overflow:clip;container-type:size;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.photo .skip{position:absolute;left:-999px}.photo .skip:focus{left:8px;top:8px;z-index:30;padding:12px 16px;background:#fff;color:#111}
+.ps{position:absolute;inset:0;overflow:hidden;visibility:hidden;isolation:isolate;background:var(--w,#999)}.ps.on{visibility:visible}
+.ps img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;color:transparent;-webkit-user-drag:none}
+.cut{pointer-events:none}
+/* words: place and size in cqw/cqh, the m ones for phones; --b counts from the visible lower edge */
+.pt{position:absolute;margin:0;color:var(--k,#fff);white-space:nowrap;left:var(--x,auto);right:var(--r,auto);top:var(--y,auto);bottom:calc(var(--b,auto) + 60px);font-size:var(--s)}.pt span{display:block}
+.fx{position:absolute;inset:0;z-index:3;pointer-events:none}.fx .fxl{position:absolute;overflow:hidden;will-change:transform}.fx .fxh{position:absolute;inset:0;will-change:transform}
+.pb{position:sticky;bottom:0;z-index:5;margin-top:auto;height:var(--bh,0px)}
+.py>*{position:absolute;opacity:0;visibility:hidden;transition:opacity .18s,visibility 0s .18s}.py>.on{opacity:1;visibility:visible;transition:opacity .45s .3s}
+.pn{display:flex}.pn button{min-width:44px;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+/* the strip that leads to the other version */
+.ver{display:flex;align-items:center;gap:2px;height:44px;border-radius:0;padding:0 var(--vg,20px);background:var(--vb,#fff);color:var(--vk,#222);font-size:15px;line-height:1}
+/* many sites hide their nav links on phones; this strip must stay */
+.photo nav.ver a{display:inline-flex}.ver span{margin-right:auto}.ver a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;color:inherit;text-decoration:none}.ver a:last-child{margin-right:-10px}.ver a[aria-current]{font-weight:var(--vw,600);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px}.ver a:hover{text-decoration:underline;text-underline-offset:7px}
+@media(max-aspect-ratio:1/1){.photo .pv{height:calc(100vh + var(--n)*70vh);height:calc(100svh + var(--n)*70svh)}.pt{left:var(--mx,auto);right:var(--mr,auto);top:var(--my,auto);bottom:calc(var(--mb,auto) + 60px);font-size:var(--ms)}}
+/* tablets held upright, and phones held sideways: the same words, smaller */
+@media(max-aspect-ratio:1/1) and (min-width:600px){.pt{font-size:calc(var(--ms)*.76)}}
+@media(max-height:520px) and (min-aspect-ratio:1/1){.pt{font-size:calc(var(--s)*.68)}.ps:first-child .pt{top:max(var(--y),68px)}}
+/* picture 1 (.p1): the shop's name (.nm) stands behind the thing in front: photo, name, the cut-out {{C}}, and on top what the shop sells and where (.wh).
+   --by = the line the letters stand on, counted from the middle of the photo in photo heights, so it moves with the photo; --nh = height of the whole name in letter sizes; --ht = kept free at the top; --bl = where the font has its base line; --up = photo and words moved up;
+   --po = which part of the photo stays when the window is wide and low: .5 the middle, .2 more of the top, so that there is more wall for the name */
+.p1{--ih:max(100cqh,62.5cqw);--ht:80px;--up:0px;--po:.5;--ba:calc(50cqh + var(--by)*var(--ih) - var(--up) + (.5 - var(--po))*(var(--ih) - 100cqh));--fb:min(var(--s),(var(--ba) - var(--ht))/var(--nh))}
+.photo .p1>h1{position:static}.photo .pt.nm{z-index:0;line-height:.84;font-size:calc(var(--z,1)*var(--fb));top:calc(var(--ba) + (var(--dy,0) - var(--bl)*var(--z,1))*var(--fb));bottom:auto;left:var(--x,auto);right:var(--r,auto)}
+.photo .pt.wh{z-index:3;top:var(--wy,auto);bottom:var(--wb,auto);left:var(--x,auto);right:var(--r,auto);max-width:var(--ww,none);white-space:normal;text-wrap:balance;font-size:var(--ws);line-height:1.1;letter-spacing:-.015em}
+.wh small{display:block;margin-top:.45em;font-size:max(.5em,1.06rem);line-height:1.3;letter-spacing:0;font-weight:500}
+.p1 img{translate:0 calc(-1*var(--up));object-position:50% calc(var(--po)*100%)}.ps .cut img{z-index:2}
+/* the name is on the picture already, so the small one in the header waits for picture 2 */
+.photo header :is(.brand,.name,.name+small,.demo){transition:opacity .3s,visibility .3s}.photo:has(.pw>.p1.on) header :is(.brand,.name,.name+small,.demo){opacity:0;visibility:hidden}
+.pw>.p1 .nm{animation:rise 1.2s .15s cubic-bezier(.16,1,.3,1) both}@keyframes rise{from{opacity:0;translate:0 18%}}
+@media(max-aspect-ratio:1/1){.p1{--ih:max(100cqh,166.667cqw)}}
+@media(prefers-reduced-motion:reduce){.pw>.p1 .nm{animation:none}}
+
+/* ── Paterson: photos */
+body{--vb:#fff;--vk:var(--ink);--vg:var(--g)}
+.no3d .photo header{position:absolute;inset:44px 0 auto;background:none;box-shadow:none;color:var(--hk)}.photo .brand .uc{color:inherit}
+.photo .pv{--bh:172px}
+.pt{font-weight:600;letter-spacing:-.055em;line-height:.8}.ps .pt{z-index:1}
+/* the big words stand on top of the chest like things on a sideboard: their base line is its upper edge */
+.dk .pt{left:3.2cqw;bottom:60px}.dk .hang{bottom:calc(60px + .205em)}
+.dk::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,rgba(28,16,8,.62) 94%);pointer-events:none}
+/* one large drawer front and five small ones, all cut from the same board, so the figure runs on */
+.chest{position:absolute;inset:0;overflow:hidden;display:flex;gap:4px;padding:16px var(--g) 14px;background:#3a2518;color:var(--ink);box-shadow:0 -14px 26px rgba(28,16,8,.34)}
+.chest>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* the board on top */
+.chest::before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:linear-gradient(rgba(255,248,240,.75),rgba(255,248,240,.1) 45%,rgba(58,32,16,.12) 75%,rgba(58,32,16,.72));z-index:1}
+.big,.photo .row button{position:relative;box-shadow:0 0 0 2px rgba(58,32,16,.62),0 0 0 3px rgba(255,246,236,.5),inset 0 2px 0 rgba(255,250,244,.75),inset 0 -2px 1px rgba(98,56,30,.4)}
+.big{flex:1 1 auto;border-radius:3px}.big>p{inset:0;display:flex;align-items:center;padding:0 clamp(18px,2.4vw,44px);font-size:clamp(1.2rem,1.75vw,1.95rem);line-height:1.32;letter-spacing:-.012em;font-weight:500;text-wrap:balance}
+.big .w1{gap:.3em 1.2em;flex-wrap:wrap;align-content:center}.big .w1 b{font-weight:600;font-size:clamp(1.9rem,3.5vw,4.2rem);letter-spacing:-.035em;line-height:1}.big .w1 span{font-size:max(1.06rem,.8em)}
+.row{gap:4px;flex:none;margin-left:3px}
+.photo .row button{width:clamp(74px,6.4vw,112px);height:100%;border-radius:3px;transition:transform .45s cubic-bezier(.2,.9,.3,1),box-shadow .3s}
+/* a round knob on every small front; the drawer in use is pulled out */
+.row button::before{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff 0 6%,#6f7bb8 16%,#1F41C4 52%,#0f1f66);box-shadow:0 7px 7px -1px rgba(46,24,10,.55)}
+.row [aria-pressed=true]{z-index:2;transform:scale(1.09,1.06);background:rgba(255,247,240,.42);box-shadow:0 0 0 1px rgba(58,32,16,.5),0 16px 20px rgba(28,14,6,.6),inset 0 2px 0 #fffaf4}
+@media(hover:hover){.photo .row button:not([aria-pressed=true]):hover{transform:scale(1.035)}}
+@media(max-aspect-ratio:1/1){
+  .photo .pv{--bh:216px}.chest{flex-direction:column;padding:17px 14px max(14px,env(safe-area-inset-bottom));gap:6px}.big>p{font-size:1.17rem;padding:0 16px}.big .w1 b{font-size:min(8.4vw,3.4rem)}
+  .row{margin:0;width:100%}.photo .row button{flex:1 1 0;width:auto;height:62px}.dk .pt{left:3.6cqw}
+}
+@media(max-height:520px) and (min-aspect-ratio:1/1){.photo .pv{--bh:92px}.chest{padding:12px var(--g) 8px}.photo .row button{width:52px}.big>p{font-size:1.06rem;padding:0 14px}.big .w1 b{font-size:1.5rem}}
+/* picture 1: the name behind the cabinet */
+.p1{--bl:.82;--by:-.13;--s:25.4cqw;--nh:.67;--ht:94px;--po:.05}.photo .p1 .nm{letter-spacing:-.05em;font-weight:700;--x:calc(50cqw - 1.81*var(--fb))}
+@media(max-aspect-ratio:1/1){.p1{--by:-.14;--s:25.4cqw}}

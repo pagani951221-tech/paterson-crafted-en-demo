@@ -4,3 +4,13 @@ Surfaces from Poly Haven scans, CC0: fine grain of the walnut (american_walnut_v
 
 Font: Familjen Grotesk - SIL Open Font License (Google Fonts)
 Mouse wheel: Lenis 1.3.32 - MIT licence
+
+Photo version (s-photo.html), photographs in ph/: Unsplash, Unsplash License (https://unsplash.com/license), downloaded 2026-12-25
+cabinet / https://unsplash.com/photos/WUDiBr2dpfE
+log     / https://unsplash.com/photos/xzPMUMDDsfk
+handle  / https://unsplash.com/photos/jQ0kZbSnoQw
+cutlery / https://unsplash.com/photos/RC9zBU6ajSs
+kitchen / https://unsplash.com/photos/K-ndOjMfxKs
+stools  / https://unsplash.com/photos/Sfz7eEMpR7s
+grain   / https://unsplash.com/photos/JH_R66BihvA
+They are cropped; plain backgrounds are widened, and some subjects are also used as a cut-out in front of the words. No AI-generated images.
