@@ -7,15 +7,19 @@ const $=s=>document.querySelector(s),{sin,cos,exp,min,max,abs,floor,round,hypot,
 const sec=$('.story'),show=$('.show'),cv=$('.show canvas'),first=$('.show>.still img'),li=[...document.querySelectorAll('.caps>li')],intro=$('.intro'),all=$('#all');
 const gl=cv.getContext('webgl',{alpha:false,antialias:false,depth:false,failIfMajorPerformanceCaveat:true}),out=()=>{E.classList.remove('live');E.classList.add('no3d')};
 if(!gl)return out();
-const VER='?v=64',COARSE=matchMedia('(pointer:coarse)').matches,LAST=200,STOP=40;
+const VER='?v=66',COARSE=matchMedia('(pointer:coarse)').matches,LAST=200,STOP=40;
 // the pictures in page points: the film's own frame; the first screen of a phone is wider, one can walk along it
 const FRAME={d:[1440,900],m:[390,844]},WIDE={d:[0,0,1440,900],m:[-60,0,1020,844]};let kind='d';
 
 // ── drawing ──
 const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
-// a,b: two neighbours of the film, s: the sharp picture of a stop; h: what open fronts throw on the shut kitchen (z: the canvas, 0 = none)
-const FS=`precision highp float;uniform sampler2D a,b,s,h;uniform vec4 P,R;uniform vec3 k;uniform vec2 z;
-void main(){vec2 u=clamp(((vec2(gl_FragCoord.x,P.w-gl_FragCoord.y)-P.xy)/P.z-R.xy)/R.zw,.0008,.9992);vec3 x=mix(texture2D(a,u).rgb,texture2D(b,u).rgb,k.x);if(k.y>0.)x=mix(x,texture2D(s,u).rgb,k.y);if(z.x>0.)x*=texture2D(h,gl_FragCoord.xy/z).rgb*1.99218;gl_FragColor=vec4(x,k.z);}`;
+// a,b: two neighbours of the film, f: how far every part of a moves until b (w: how much a full byte is, 0 = not known): both are pushed towards each other before one is laid over the other, or a slow scroll shows everything twice.
+// s: the sharp picture of a stop; h: what open fronts throw on the shut kitchen (z: the canvas, 0 = none)
+const FS=`precision highp float;uniform sampler2D a,b,s,h,f;uniform vec4 P,R;uniform vec3 k;uniform vec2 z;uniform float w;
+vec2 way(vec2 u){vec4 q=texture2D(f,u);return((q.rb*256.+q.ga)*(2./257.)-1.)*w;}
+vec2 edge(vec2 p){return 1.-smoothstep(.42,.5,abs(p-.5));}
+vec3 film(vec2 u,float t){float j=smoothstep(.14,.86,t),i=1.-j;vec2 p=u,q=u;if(w>0.){vec2 m=way(u);m=way(u+m*(.5-t));p=u-m*t;q=u+m*(1.-t);vec2 e=edge(p),g=edge(q);float x=e.x*e.y*i,y=g.x*g.y*j;if(x+y>1e-4){i=x;j=y;}}return(texture2D(a,p).rgb*i+texture2D(b,q).rgb*j)/(i+j);}
+void main(){vec2 u=clamp(((vec2(gl_FragCoord.x,P.w-gl_FragCoord.y)-P.xy)/P.z-R.xy)/R.zw,.0008,.9992);vec3 x=film(u,k.x);if(k.y>0.)x=mix(x,texture2D(s,u).rgb,k.y);if(z.x>0.)x*=texture2D(h,gl_FragCoord.xy/z).rgb*1.99218;gl_FragColor=vec4(x,k.z);}`;
 // One door or drawer. A,B: the two rendered positions left and right of where it stands (n.x here, n.y and n.z there, t the share of B). The front is a box: the ray of each point of the screen is followed to it,
 // and the colour comes from where that point of the wood lies in the rendered positions. Behind it: the opening. Before that (sh) comes what every front throws on the shut kitchen around it: all of them multiplied into one picture, half = no change.
 // A front that begins to move still wears the shade of the others (g; its own is taken out again), then its own pictures count alone. up: how far the drawer above stands out, it takes the light
@@ -47,8 +51,13 @@ const texture=src=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);f
 const put=x=>gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,x);
 let shelf=null;const frameInto=(t,f,w,h)=>{gl.bindTexture(gl.TEXTURE_2D,t);try{put(f)}catch{const c=shelf||=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(f,0,0,w,h);put(c)}};   // older browsers decode, but take no video frame as a texture
 const setup=()=>{gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
-  main=program(FS,'a b s h P R k z');layer=program(LS,'A B M P C S r eye at lo hi lz hz V n m ts Z zu kind sg t sh off g up');shade=null;gl.getExtension('EXT_color_buffer_half_float');blank=texture();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([228,227,220,255]))};
+  main=program(FS,'a b s h f P R k z w');layer=program(LS,'A B M P C S r eye at lo hi lz hz V n m ts Z zu kind sg t sh off g up');shade=null;gl.getExtension('EXT_color_buffer_half_float');blank=texture();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([228,227,220,255]))};
 const bind=(p,T)=>{gl.useProgram(p.p);T.forEach(([n,t],i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t||blank);gl.uniform1i(p[n],i)})};
+
+// how far the parts of the pictures move (film/<d|m>-flow.bin, _shared/3d/flow.py): for every pair a plane and what is left over it on a coarse grid -> one small picture, two bytes for x and two for y
+const flow=async url=>{const r=await fetch(url,{priority:'low'});if(!r.ok)throw r.status;const b=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),[X,Y,N]=new Uint16Array(b,0,3),P=new Float32Array(b,8,N*7),D=new Int8Array(b,8+N*28),v=new Float32Array(X*Y*2),o=new Uint8Array(X*Y*4);
+  return i=>{const p=P.subarray(i*7,i*7+7);if(!p[0])return 0;let m=1e-6,j=i*2*X*Y;for(let k=0;k<2;k++)for(let y=0,c=0;y<Y;y++)for(let x=0,s=c;x<X;x++){s=(s+D[j++])<<24>>24;if(!x)c=s;m=max(m,abs(v[(y*X+x)*2+k]=s/127*p[0]+p[1+3*k]+p[2+3*k]*((x+.5)/X-.5)+p[3+3*k]*((y+.5)/Y-.5)))}
+    for(let n=0;n<v.length;n++){const q=round((v[n]/m+1)*32767.5);o[n*2]=q>>8;o[n*2+1]=q&255}gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,X,Y,0,gl.RGBA,gl.UNSIGNED_BYTE,o);return m}};
 
 // ── the film: length, list, then the pictures in the order they are needed (the stops, every eighth, the rest) ──
 class Reel{
@@ -56,7 +65,7 @@ class Reel{
   async load(){if(this.asked)return;this.asked=true;const k=kind;try{
     const r=await fetch(`film/${k}.bin${VER}`);if(!r.ok)throw r.status;const rd=r.body.getReader();let b=new Uint8Array(1<<16),n=0,h,j=0,o=0;
     for(;;){const{done,value}=await rd.read();if(k!=kind)return rd.cancel();if(done)break;if(n+value.length>b.length){const c=new Uint8Array(max(n+value.length,b.length*2));c.set(b.subarray(0,n));b=c}b.set(value,n);n+=value.length;
-      if(!h&&n>4){const m=new DataView(b.buffer).getUint32(0,true);if(n>=4+m){h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+m)));o=4+m;const c=new Uint8Array(max(n,o+h.size.reduce((x,y)=>x+y,0)));c.set(b.subarray(0,n));b=c;this.keys=h.key;this.h=h;this.max=2*h.gap+(COARSE?1:3)}}
+      if(!h&&n>4){const m=new DataView(b.buffer).getUint32(0,true);if(n>=4+m){h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+m)));o=4+m;const c=new Uint8Array(max(n,o+h.size.reduce((x,y)=>x+y,0)));c.set(b.subarray(0,n));b=c;this.keys=h.key;this.h=h;this.max=2*h.gap+(COARSE?1:3);flow(`film/${k}-flow.bin${VER}`).then(f=>{if(k==kind){this.flow=f;kick()}},e=>console.warn('flow',e))}}
       if(h){this.buf=b;while(j<h.ids.length&&o+h.size[j]<=n){this.at.set(h.ids[j],o);this.size.set(h.ids[j],h.size[j]);o+=h.size[j++]}kick()}}
     this.done=true}catch(e){console.warn('film',e);this.asked=!!this.h}}
   open(){this.dec=new VideoDecoder({output:f=>{const n=round(f.timestamp/1e3);this.busy.delete(n);if(!this.cache.has(n))this.keep(n,f);f.close();kick()},error:e=>{   // Quota: the browser took the decoder back while the tab was in the background
@@ -70,12 +79,13 @@ class Reel{
     if(!this.dec)this.open();if(this.dec.decodeQueueSize>14||this.pushing)return;
     for(let j=this.last>=k&&this.last<n?this.last+1:k;j<=n;j++){const o=this.at.get(j);this.dec.decode(new EncodedVideoChunk({type:this.keys.includes(j)?'key':'delta',timestamp:j*1e3,data:this.buf.subarray(o,o+this.size.get(j))}));this.busy.add(j);this.last=j}this.pushed=performance.now()}
   // the two pictures for a place between them, or the nearest there is
-  pair(p,rest){this.pos=p;const A=min(this.n-1,floor(p+1e-4)),B=min(this.n-1,A+1),fr=p-A,m=this.cache;this.need(A);if(fr>.004)this.need(B);
+  pair(p){this.pos=p;const A=min(this.n-1,floor(p+1e-4)),B=min(this.n-1,A+1),fr=p-A,m=this.cache;this.need(A);if(fr>.004)this.need(B);
     if(this.h&&(this.dec?.decodeQueueSize||0)<6){if(this.dir>0)for(let i=1;i<6;i++)this.need(min(this.n-1,B+i-1));else{let k=A;while(k>0&&!this.keys.includes(k))k--;this.need(k-1);this.need(B)}}
     if(this.busy.size&&this.dec&&!this.dec.decodeQueueSize&&!this.pushing&&performance.now()-this.pushed>180){this.last=-9;this.pushing=this.dec.flush().catch(()=>{}).then(()=>{this.pushing=null;this.busy.clear();kick()})}   // some decoders hold the last picture back until more comes
-    const a=m.get(A),b=m.get(B);if(a&&(b||fr<.004)){this.shown=[A,b?B:A];return[a,b||a,lerp(sm((fr-.12)/.76),fr>.5?1:0,rest)]}
-    let n=a?A:b?B:-1;if(n<0)for(const k of m.keys())if(n<0||abs(k-p)<abs(n-p))n=k;this.shown=[n,n];return n<0?null:[m.get(n),m.get(n),0]}
-  drop(gone){if(!gone)for(const t of[...this.cache.values(),...this.pool])gl.deleteTexture(t);this.cache.clear();this.pool=[];this.shown=null;this.busy.clear();this.last=-9;try{this.dec?.close()}catch{}this.dec=null}
+    const a=m.get(A),b=m.get(B);if(a&&(b||fr<.004)){this.shown=[A,b?B:A];return[a,b||a,b&&b!=a?fr:0,b&&b!=a?this.way(A):0]}
+    let n=a?A:b?B:-1;if(n<0)for(const k of m.keys())if(n<0||abs(k-p)<abs(n-p))n=k;this.shown=[n,n];return n<0?null:[m.get(n),m.get(n),0,0]}
+  way(A){if(!this.flow)return 0;this.ways||=texture();if(this.at_!==A){this.at_=A;gl.bindTexture(gl.TEXTURE_2D,this.ways);this.w=this.flow(A)}return this.w}
+  drop(gone){if(!gone)for(const t of[...this.cache.values(),...this.pool,this.ways])gl.deleteTexture(t);this.ways=this.at_=null;this.cache.clear();this.pool=[];this.shown=null;this.busy.clear();this.last=-9;try{this.dec?.close()}catch{}this.dec=null}
 }
 
 // ── doors and drawers ──
@@ -139,26 +149,26 @@ const pic=n=>{if(pics.has(n)){const p=pics.get(n);pics.delete(n);pics.set(n,p);r
     for(const[o,q]of pics)if(pics.size>(COARSE?4:8)&&q.t&&o!='shut'&&q!=sharp&&q!=p){gl.deleteTexture(q.t);pics.delete(o)}kick()})().catch(e=>{console.warn(n,e);p.bad=true})};
 
 // ── where we are ──
-let W=0,H=0,dpr=1,F=[1,0,0],live=false,on=true,raf=0,last=0,seg=0,share=0,fp=0,rest=1,fresh=true,sharp=null,ks=0,k0=1,pan=0,panV=0,panTo=null,away=false;   // fp: the film's picture on the screen; k0: how much of the first picture still lies over the live kitchen
+let W=0,H=0,dpr=1,F=[1,0,0],live=false,on=true,raf=0,last=0,seg=0,share=0,fp=0,rest=1,off=0,from=0,fresh=true,sharp=null,ks=0,k0=1,pan=0,panV=0,panTo=null,away=false;   // fp: the film's picture on the screen; off: what is missing to a whole picture, it glides there when the scroll rests; k0: how much of the first picture still lies over the live kitchen
 const kick=()=>{if(!raf&&on&&live)raf=requestAnimationFrame(frame)};
 let heads=[];const sky=(n,[a,b,c,d])=>{let l=0;const[w,h]=FRAME[kind];for(let i=0;i<24;i++){const x=(lerp(a,c,(i%8+.5)/8)-F[1])/F[0]/w,y=(lerp(b,d,(floor(i/8)+.5)/3)-F[2])/F[0]/h;l+=(parseInt(film.h.sky[n*120+min(9,floor(y*50))*12+floor(x*12)],36)/35)**2}return l/24};   // how much light picture n of the film has behind this box of the page
 const span=()=>[-60,960-W/F[0]];   // how far one can walk along the kitchen on a phone
 function frame(now){raf=0;const dt=min(.05,max(.001,(now-last)/1e3));last=now;let busy=false;
   const r=sec.getBoundingClientRect(),f=(share=cl(-r.top/max(1,r.height-H)))*5.42,i=min(5,floor(f)),t=i>4?0:cl((f-i-.36)/.6),to=(i+t)*STOP,at=t<.05?i:t>.95?i+1:-1;
-  if(fresh){fresh=false;fp=to;if(fp)k0=0}   // the page was opened further down
+  if(fresh){fresh=false;fp=to;off=from=round(fp)-fp;if(fp)k0=0}   // the page was opened further down
   const story=to>0||fp>0,B=pic('shut');
   if(!story&&away&&fronts.ready){away=false;for(const n in fronts.H.first){const p=fronts.by[n];p.goal=1;p.hurry=false}label()}   // back at the top: the two stand open again
   if(story&&!fp){for(const p of fronts.P)if(p.u||p.held||p.goal){p.held=false;p.goal=0;p.hurry=true}if(grab)grab=null;panTo=0}   // somebody scrolls on: everything shuts first, then the camera goes
   if(fronts.step(dt))busy=true;
   if(kind=='m'){const[a,b]=span();if(panTo!=null){const d=panTo-pan;pan+=d*(1-exp(-dt*(story?16:9)));if(abs(d)<.3){pan=panTo;panTo=null}busy=true}else if(!walk&&abs(panV)>1){pan+=panV*dt;panV*=exp(-dt*3.4);busy=true}if(!walk&&(pan<a||pan>b)&&panTo==null){pan=lerp(pan,min(b,max(a,pan)),1-exp(-dt*14));panV*=.8;if(abs(pan-min(b,max(a,pan)))<.3)pan=min(b,max(a,pan));busy=true}}else pan=0;
   const still=!fronts.open&&!pan;
-  if(story&&(fp>0||still||!fronts.H)){away=true;const gap=to-fp;if(abs(gap)>1e-3)film.dir=gap>0?1:-1;const s=dt*(150+4*abs(gap));fp=abs(gap)<=s?to:fp+sign(gap)*s;rest=abs(to-fp)>.004?0:min(1,rest+dt/.25);if(rest<1)busy=true}
-  gl.viewport(0,0,cv.width,cv.height);const q=F,quad=(T,R,k)=>{bind(main,T);gl.uniform4f(main.P,q[1]*dpr,q[2]*dpr,q[0]*dpr,cv.height);gl.uniform4f(main.R,...R);gl.uniform3f(main.k,...k);if(k[2]<1){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND)},own=[0,0,...FRAME[kind]];let seen=0;   // the picture that is really on the screen, -1: none of the film yet
+  if(story&&(fp>0||still||!fronts.H)){away=true;const gap=to-fp;if(abs(gap)>1e-3)film.dir=gap>0?1:-1;const s=dt*(150+4*abs(gap));fp=abs(gap)<=s?to:fp+sign(gap)*s;if(abs(gap)>.004){rest=0;from=off*=exp(-dt*10)}else{rest=min(1,rest+dt/.5);off=lerp(from,round(fp)-fp,sm(rest))}if(rest<1)busy=true}
+  gl.viewport(0,0,cv.width,cv.height);const q=F,quad=(T,R,k,w=0)=>{bind(main,T);gl.uniform1f(main.w,w);gl.uniform4f(main.P,q[1]*dpr,q[2]*dpr,q[0]*dpr,cv.height);gl.uniform4f(main.R,...R);gl.uniform3f(main.k,...k);if(k[2]<1){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND)},own=[0,0,...FRAME[kind]];let seen=0;   // the picture that is really on the screen, -1: none of the film yet
   if(fp>0){ // the film; at rest the sharp picture of the stop comes up over it
-    const T=film.pair(fp,rest),v=fp/STOP,s=round(v),stop=abs(v-s)<1e-3&&rest>.2?s:-1;let g=stop>0?pic('s'+s)||null:null;for(const n of[s,s+(to>fp?1:-1)])if(n>0&&n<6&&abs(v-n)<.8)pic('s'+n);if(!T&&!g)g=sharp||pic('s'+max(1,s))||null;
+    const T=film.pair(max(0,fp+off)),v=fp/STOP,s=round(v),stop=abs(v-s)<1e-3&&rest>.2?s:-1;let g=stop>0?pic('s'+s)||null:null;for(const n of[s,s+(to>fp?1:-1)])if(n>0&&n<6&&abs(v-n)<.8)pic('s'+n);if(!T&&!g)g=sharp||pic('s'+max(1,s))||null;
     if(g&&g==sharp){ks=min(1,ks+dt/.24);if(ks<1)busy=true}else{ks=max(0,ks-dt/.12);if(!ks||!T&&g){sharp=g;if(!T)ks=g?1:0}if(ks||g)busy=true}
-    if(T||sharp){quad([['a',T?T[0]:sharp.t],['b',T?T[1]:sharp.t],['s',sharp?.t]],own,[T?T[2]:0,ks,1]);if(k0>0){k0=max(0,k0-dt/.25);busy=true}}else quad([['a',B?B.t:blank]],B?WIDE[kind]:own,[0,0,1]);seen=ks>.5&&sharp?sharp.at:T?film.shown[1]>film.shown[0]?fp:film.shown[0]:-1;film.load()}
-  else{sharp=null;ks=0;film.pair(0,1);
+    if(T||sharp){quad([['a',T?T[0]:sharp.t],['b',T?T[1]:sharp.t],['s',sharp?.t],['f',film.ways]],own,[T?T[2]:0,ks,1],T?T[3]:0);if(k0>0){k0=max(0,k0-dt/.25);busy=true}}else quad([['a',B?B.t:blank]],B?WIDE[kind]:own,[0,0,1]);seen=ks>.5&&sharp?sharp.at:T?film.shown[1]>film.shown[0]?fp:film.shown[0]:-1;film.load()}
+  else{sharp=null;ks=0;film.pair(0);
     if(B){const q1=[q[0],q[1]-pan*q[0],q[2]];fronts.draw(q1,h=>quadAt(q1,B,h))}
     if(k0>0&&B&&(fronts.ready&&firstOpen()||pan)){k0=max(0,k0-dt/.22);busy=true}}
   if(k0>0&&zero)quad([['a',zero]],own,[0,0,B||fp?k0:1]);
@@ -166,7 +176,7 @@ function frame(now){raf=0;const dt=min(.05,max(.001,(now-last)/1e3));last=now;le
   const v=(seen<0?fp:seen)/STOP,s=round(v),here=abs(v-s)<.05&&s==at?s:-1;if(here!=seg){seg=here;li.forEach((e,j)=>e.classList.toggle('on',j==here));intro.classList.toggle('gone',here!=0)}
   for(const[e,r]of heads)e.classList.toggle('dk',seen>0&&!!film.h?.sky&&sky(round(seen),r)<.195);
   if(busy||film.busy.size)kick()}
-const quadAt=(q,B,h)=>{bind(main,[['a',B.t],['h',h&&h.t]]);gl.uniform2f(main.z,h?cv.width:0,cv.height);gl.uniform4f(main.P,q[1]*dpr,q[2]*dpr,q[0]*dpr,cv.height);gl.uniform4f(main.R,...WIDE[kind]);gl.uniform3f(main.k,0,0,1);gl.drawArrays(gl.TRIANGLES,0,3);gl.uniform2f(main.z,0,0)};
+const quadAt=(q,B,h)=>{bind(main,[['a',B.t],['h',h&&h.t]]);gl.uniform1f(main.w,0);gl.uniform2f(main.z,h?cv.width:0,cv.height);gl.uniform4f(main.P,q[1]*dpr,q[2]*dpr,q[0]*dpr,cv.height);gl.uniform4f(main.R,...WIDE[kind]);gl.uniform3f(main.k,0,0,1);gl.drawArrays(gl.TRIANGLES,0,3);gl.uniform2f(main.z,0,0)};
 // the live kitchen starts exactly as the first picture shows it
 let begunOpen=false;const firstOpen=()=>{if(!begunOpen){begunOpen=true;for(const n in fronts.H.first){const p=fronts.by[n];if(!p.touched){p.u=fronts.H.first[n]/p.most;p.v=0;p.goal=null}}label()}return true};
 
