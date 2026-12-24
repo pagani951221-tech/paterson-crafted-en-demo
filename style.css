@@ -1,0 +1,84 @@
+:root{--wall:#E4E3DC;--ink:#1B1917;--soft:#4E4943;--line:#B9B4A8;--accent:#1F41C4;--g:clamp(20px,3.4vw,56px);--nav:64px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-behavior:auto}
+body{margin:0;background:var(--wall);color:var(--ink);font:400 18px/1.5 "Familjen Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,p,dl,dd,ol{margin:0;padding:0}ol{list-style:none}a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}img{display:block}
+h1,h2{font-weight:500;letter-spacing:-.028em;line-height:1;text-wrap:balance}h2{font-size:clamp(40px,4.6vw,76px)}
+button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:3px}
+.skip{position:absolute;left:-999px;top:8px;z-index:20;background:var(--ink);color:#fff;padding:12px 18px}.skip:focus{left:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:23px;background:var(--accent);color:#fff;font-weight:500;text-decoration:none;white-space:nowrap;transition:background .2s}
+.btn:hover{background:#17329A}.btn:active{background:#102577}
+.nav{position:fixed;inset:0 0 auto;z-index:10;display:flex;align-items:center;gap:32px;height:var(--nav);padding:0 var(--g);transition:background .3s,box-shadow .3s}
+.nav.solid{background:var(--wall);box-shadow:0 1px 0 var(--line)}
+.brand{font-weight:600;letter-spacing:-.01em;line-height:1.15;text-decoration:none;white-space:nowrap;margin-right:auto;min-height:44px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}
+/* a real shop's name: say at once that this is not their website */
+.uc{font-weight:400;font-size:13px;line-height:1.1;letter-spacing:0}
+.nav nav{display:flex;gap:28px}.nav nav a{text-decoration:none;min-height:44px;display:flex;align-items:center}.nav a:not(.btn):hover{text-decoration:underline}
+.call{min-height:44px}
+/* over dark wood (kitchen.js looks at the film's picture) the words of the header are light */
+.brand,.nav nav{transition:color .2s}.live .nav:not(.solid) .dk{color:#FBFAF7}.live .nav:not(.solid) :is(.dk,.dk *):focus-visible{outline-color:currentColor}
+/* the kitchen fills the screen: words on the wall above, cabinets below. 100vh is the height without the phone's address bar, so nothing jumps when it goes */
+.story{height:700vh;position:relative}
+.show{position:sticky;top:0;height:100vh;overflow:hidden;background:var(--wall)}
+.show canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y pinch-zoom;opacity:0;transition:opacity .3s;cursor:grab;-webkit-user-select:none;user-select:none}
+.live .show canvas{opacity:1}.show canvas.grab{cursor:grabbing}.show canvas.none{cursor:default}
+/* kitchen.js reads this place and draws at the same one */
+.still{position:absolute;inset:0;pointer-events:none}.still img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}@media(max-aspect-ratio:95/100){.still img{object-position:50% 0}}@media(min-aspect-ratio:62/100) and (max-aspect-ratio:95/100){.still img{object-position:50% 30%}}
+.live .show>.still{visibility:hidden;transition:visibility 0s .6s}.cut :is(canvas,.still){transition:none!important}
+.intro,.caps li{position:absolute;z-index:2;inset:0;padding:calc(var(--nav) + 1.2vh) var(--g) 0;pointer-events:none;display:flex;gap:20px 48px;align-items:flex-start;justify-content:space-between;transition:opacity .15s,visibility 0s .15s}
+.caps .still{display:none;z-index:-1}
+.intro>*{pointer-events:auto}.intro>div,.caps p{margin-top:.55em}
+.intro h1{font-size:clamp(40px,4.7vw,92px);white-space:nowrap}
+.intro div{display:flex;align-items:center;gap:24px;max-width:34em}.intro p{max-width:24em;line-height:1.4}
+.gone,.caps li{opacity:0;visibility:hidden}.caps li.on{opacity:1;visibility:visible}.caps li.on,.intro:not(.gone){transition:opacity .35s .16s,visibility 0s .16s}
+.caps p{flex:0 1 27em;font-size:clamp(18px,1.35vw,23px);line-height:1.42;text-wrap:pretty}
+.caps h2{font-size:clamp(44px,5.4vw,104px)}
+/* the list */
+.make,.plan,.visit{padding:clamp(72px,10vw,150px) var(--g) 0;scroll-margin-top:0}
+.make{padding-top:clamp(84px,9vw,140px)}.plan{padding-top:clamp(72px,7vw,110px)}
+.make dl{margin-top:clamp(28px,4vw,56px)}
+.make dl div{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:8px 32px;align-items:baseline;padding:clamp(16px,1.6vw,26px) 0;border-top:1px solid var(--line)}.make dl div:last-child{border-bottom:1px solid var(--line)}
+.make dt{font-size:clamp(28px,3vw,50px);letter-spacing:-.022em;line-height:1.05;font-weight:500}.make dd{color:var(--soft);max-width:36em;font-size:clamp(18px,1.3vw,21px)}
+/* the planner */
+.plan-h{display:flex;gap:18px 48px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap}.plan-h p{max-width:27em;color:var(--soft)}
+.set{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:center;margin:clamp(24px,3vw,44px) 0 0}
+.dim{display:flex;align-items:center;gap:14px}.num{display:inline-flex;border:1px solid var(--ink);border-radius:24px;overflow:hidden}.num button{flex:none;width:48px;height:46px;font-size:24px;line-height:1}.num button:hover{background:#D5D3C9}
+.num input{width:78px;min-width:0;border:0;background:none;text-align:center;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield}.num input::-webkit-inner-spin-button{display:none}
+.sw,.types{display:flex;flex-wrap:wrap;gap:8px}.sw button,.types button{min-height:46px;padding:0 18px;border:1px solid var(--line);border-radius:23px;transition:background .2s,border-color .2s}.sw button:hover,.types button:hover{border-color:var(--ink)}
+[aria-pressed=true]:is(.sw button,.types button){background:var(--ink);border-color:var(--ink);color:#fff}
+.pan{overflow-x:auto;overflow-y:hidden;margin:clamp(18px,2vw,30px) calc(var(--g)*-1) 0;touch-action:pan-x pan-y;scrollbar-width:thin}
+#pw{position:relative;margin:0 auto;min-width:100%;background:linear-gradient(#E9E8E1,#DDDCD4 78%)}
+#pw::before{content:"";position:absolute;inset:auto 0 0;height:var(--fl);background:linear-gradient(#C9C6BC,#D6D3C9)}
+#pw i,.bay{position:absolute;display:block}#pw i{pointer-events:none}.bay{padding:0}
+.box{background:#1D1814}.pl{background:linear-gradient(#0F0D0B,#241F1B)}
+.fr{background-color:#6E4B34;background-image:url(m/plan-w.webp);box-shadow:inset 0 1px 0 rgba(255,238,214,.22),inset 0 -1px 0 rgba(20,8,0,.25)}
+[data-w=oak] .fr{background-color:#C8A67C;background-image:url(m/plan-o.webp)}[data-w=paint] .fr{background:linear-gradient(100deg,#8DA097,#7F9289);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(20,30,26,.2)}
+.ov{background:#151413 url(m/bay-oven.webp) 50%/100% 100%}.sh{background:#CDB892 url(m/bay-shelf.webp) 50%/100% 100%}
+.gap::before{content:"";position:absolute;inset:4% 0 0;background:linear-gradient(90deg,rgba(40,32,24,.55),rgba(40,32,24,.24) 16%,rgba(40,32,24,.24) 84%,rgba(40,32,24,.5)),#C9C6BC}
+.top{background:linear-gradient(#F1EFE9,#D2CFC6 40%,#BEBAB0);box-shadow:0 3px 5px rgba(20,10,0,.45)}
+.sun{inset:0;background:linear-gradient(98deg,rgba(255,246,226,.30),rgba(255,246,226,.10) 34%,rgba(24,14,6,.0) 52%,rgba(24,14,6,.20));mix-blend-mode:soft-light}
+.bay[aria-pressed=true]{z-index:1}.bay[aria-pressed=true]::after{content:"";position:absolute;inset:-3px;border:3px solid var(--accent);border-radius:3px}.bay:focus-visible{outline-offset:-8px;outline-color:#fff}
+.mm{position:absolute;top:6px;height:20px;text-align:center;font-size:16px;line-height:20px;font-variant-numeric:tabular-nums}.mm::before{content:"";position:absolute;inset:10px 0 auto;border-top:1px solid var(--ink)}.mm b{position:relative;font-weight:400;background:#E8E7E0;padding:0 12px}
+.types{margin-top:22px}.send{margin-top:26px;display:flex;flex-wrap:wrap;gap:18px 48px;align-items:center;justify-content:space-between}.fine{color:var(--soft);font-size:16px}.send .fine{margin-left:14px}
+/* contact */
+.visit{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px 32px}.visit h2{grid-column:1/-1}
+.tel{font-size:clamp(30px,3.6vw,58px);letter-spacing:-.022em;line-height:1.28}.tel a{text-decoration:none;white-space:nowrap}.tel a:hover{text-decoration:underline}.tel span{font-size:18px;letter-spacing:0;color:var(--soft)}
+.visit div{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:22px 32px}.visit div a{display:inline-block;padding:4px 0}
+.foot{margin-top:clamp(72px,9vw,130px);border-top:1px solid var(--line);padding:28px var(--g) 40px;color:var(--soft);font-size:16px;display:flex;flex-wrap:wrap;gap:14px 48px;justify-content:space-between}.foot p{max-width:44em}.foot strong{color:var(--ink);font-weight:600}.foot a{display:inline-block;padding:4px 0}
+@media(max-width:760px){
+ body{font-size:17px}.nav nav{display:none}.nav{gap:12px}.call{padding:0 16px;font-size:16px}
+ .story{height:520svh}
+ .intro,.caps li{flex-direction:column;justify-content:flex-start;gap:10px;padding-top:calc(var(--nav) + 2px)}.intro>div,.caps p{margin-top:0}.caps p{flex:none;max-width:27em}
+ .intro h1{font-size:clamp(38px,11.4vw,54px);white-space:normal;line-height:.98}.intro div{display:block}.intro p{font-size:17px}
+ .intro .btn{position:fixed;left:50%;translate:-50%;bottom:calc(18px + env(safe-area-inset-bottom));box-shadow:0 0 0 5px rgba(27,25,23,.16)}.gone .btn{opacity:0}
+ .caps h2{font-size:clamp(44px,13vw,60px)}
+ .make dl div,.visit{grid-template-columns:minmax(0,1fr)}.dim{gap:10px}.send .fine{display:block;margin:10px 0 0}
+}
+@media(max-width:379px){.nav{gap:8px}.call{padding:0 12px;font-size:15px}}@media(max-width:350px){.brand{font-size:14px}.intro h1{font-size:35px}.caps p{font-size:16px;line-height:1.35}.intro p{font-size:15px;line-height:1.35}}
+@media(min-width:761px) and (max-aspect-ratio:95/100){.intro{flex-direction:column;justify-content:flex-start;gap:14px}.intro>div{margin-top:0}}
+@media(max-height:480px) and (min-width:600px){:root{--nav:52px}.intro,.caps li{padding-top:var(--nav)}.intro h1,.caps h2{font-size:34px}.intro p,.caps p{font-size:16px;line-height:1.3}.intro p{max-width:none}.still img{object-position:50% 0}}
+/* no script, no 3D, or the visitor asked for less movement: the same pictures, one below the other */
+.no3d .nav{background:var(--wall);box-shadow:0 1px 0 var(--line)}.no3d .story,.no3d .show{height:auto}.no3d .show{position:static;overflow:visible}.no3d .show canvas,.no3d #all,.no3d .caps li:empty{display:none}
+.no3d .show>.still{height:100vh;height:100svh}.no3d .intro{height:100vh;height:100svh}.no3d .caps{padding-top:100vh;padding-top:100svh}
+.no3d .caps li{position:relative;height:100vh;height:100svh;opacity:1;visibility:visible;overflow:hidden}.no3d .caps .still{display:block}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
